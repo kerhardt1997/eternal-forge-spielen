@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<title>Eternal Forge</title>
+<meta name="claude:search" content="Eternal Forge, ein Fantasy-Rollenspiel im Querformat für das Handy. Man spielt einen Schmiederitter, kämpft in 3D gegen Monolithen, Elites und Dungeonbosse und verbessert Ausrüstung in der Schmiede. Testversion im Browser, dunkler Fantasy-Stil.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Eternal Forge">
+<meta name="theme-color" content="#0d0912">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+html,body{margin:0;height:100%;background:#0d0912;color:#f3dfb4;font:600 16px/1.4 -apple-system,"Segoe UI",sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* The stage always lies sideways. If the phone shows the page upright, the stage is turned and not the player asked. */
+#stage{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;container-type:size;transform-origin:0 0}
+#game{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+#safe{position:fixed;inset:0;box-sizing:border-box;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+input{-webkit-user-select:text;user-select:text;touch-action:auto}
+#load{position:absolute;inset:0;overflow:hidden;text-align:center;background:#05030a;transition:opacity .7s;z-index:1}
+#load.off{opacity:0;pointer-events:none}
+#art,#art i{position:absolute;overflow:hidden}#art{inset:0}
+#art i{background:url(laden.jpg) no-repeat}
+#art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#05030af2,#05030a55 9%,transparent 24%,transparent 76%,#05030a55 91%,#05030af2)}
+#art b{position:absolute;border-radius:50%;opacity:0;animation:rise linear infinite}
+@keyframes rise{0%{opacity:0;transform:none}15%{opacity:.95}70%{opacity:.7}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.4)}}
+#glow{position:absolute;left:50%;top:18%;width:34cqw;height:34cqw;margin:-17cqw;border-radius:50%;background:radial-gradient(circle,#ff8a2b66,#ff5a1022 45%,transparent 68%);animation:breath 2.2s ease-in-out infinite alternate}
+@keyframes breath{from{opacity:.35;transform:scale(.92)}to{opacity:1;transform:scale(1.08)}}
+#info{position:absolute;left:0;right:0;bottom:7%;display:flex;flex-direction:column;align-items:center;gap:8px;text-shadow:0 1px 3px #000,0 0 10px #000}
+@media(prefers-reduced-motion:reduce){#art b{display:none}#glow{animation:none}}
+#load h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+#bar{position:relative;width:min(340px,60cqw);height:16px;border:2px solid #b0813f;outline:2px solid #1a0f14;border-radius:4px;background:#120b14e6;box-shadow:0 0 22px #ff6a1a55}
+#fill{height:100%;width:0;border-radius:2px;background:linear-gradient(#ffd77a,#f07a24 55%,#b8400f);box-shadow:0 0 14px #ff8a2b;transition:width .25s}
+</style>
+</head>
+<body>
+<div id="safe"></div><div id="stage">
+<canvas id="game" tabindex="-1"></canvas>
+<div id="load"><h1>Eternal Forge</h1><div id="art"><i></i><i></i><i></i><div id="glow"></div></div><div id="info"><div id="bar"><div id="fill"></div></div><div id="note">Lädt …</div><div id="tip" hidden>Für Vollbild: Teilen-Symbol antippen, dann „Zum Home-Bildschirm“</div></div></div>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),canvas=$("game"),ratio=Math.min(window.devicePixelRatio||1,2.25); // 3 looks the same at arm's length but heats the phone
+// Sideways from the first picture on, however the phone is held and even with its rotation locked.
+let turned=false,W=1,H=1;
+const lay=()=>{
+  const b=$("safe").getBoundingClientRect(),w=b.width,h=b.height;
+  turned=navigator.maxTouchPoints>0&&h>w&&w<700;W=turned?h:w;H=turned?w:h;
+  $("stage").style.cssText=turned?`width:${W}px;height:${H}px;transform:translateX(${H}px) rotate(90deg)`:"";
+};
+// The game asks for its place on the page and for the place of every finger. Both are given as if nothing was turned.
+const plainRect=canvas.getBoundingClientRect.bind(canvas);
+canvas.getBoundingClientRect=()=>turned?new DOMRect(0,0,W,H):plainRect();
+const put=(o,x,y)=>({clientX:y,clientY:H-x,pageX:y,pageY:H-x,screenX:y,screenY:H-x,...o});
+const aim=e=>{
+  if(!turned||e.target!==canvas)return;
+  const set=(n,v)=>Object.defineProperty(e,n,{value:v,configurable:true});
+  if(e.changedTouches)for(const n of["touches","targetTouches","changedTouches"])
+    set(n,[...e[n]].map(t=>put({identifier:t.identifier,target:t.target,force:t.force,radiusX:t.radiusX,radiusY:t.radiusY},t.clientX,t.clientY)));
+  else{
+    const mx=e.movementX||0,my=e.movementY||0,at=put({movementX:my,movementY:-mx},e.clientX,e.clientY);
+    for(const n in at)set(n,at[n]);
+  }
+};
+for(const n of["touchstart","touchmove","touchend","touchcancel","mousedown","mouseup","mousemove","mouseenter","mouseover","click","wheel"])addEventListener(n,aim,{capture:true,passive:true});
+// Measured for the iPhone 18 Pro held sideways: 874 x 402 points, 62 points beside the Dynamic Island.
+// Only the side with the island keeps the full distance. The other side needs room for the round corners.
+window.forgeInsets=()=>{
+  const s=getComputedStyle($("safe")),k=canvas.width/Math.max(1,canvas.clientWidth),n=v=>parseFloat(v)||0;
+  if(turned){
+    // The upper edge of the upright phone is the left edge of the game.
+    const l=n(s.paddingTop),island=l>40;
+    return[l*k,(island?14:0)*k,(island?36:n(s.paddingBottom))*k,(island?4:0)*k];
+  }
+  let l=n(s.paddingLeft),b=n(s.paddingBottom),r=n(s.paddingRight),t=n(s.paddingTop);
+  if(l>40&&r>40&&innerWidth>innerHeight){
+    if(window.orientation===-90)l=36;else if(window.orientation===90)r=36;
+    b=Math.min(b,14);t=Math.max(t,4);
+  }
+  return[l*k,b*k,r*k,t*k];
+};
+// New iPhones offer 120 pictures a second. Sixty are smooth and need half the power.
+const draw=window.requestAnimationFrame.bind(window);let shown=0;
+window.requestAnimationFrame=cb=>draw(function f(t){if(t===shown||t-shown>=12.5){shown=t;cb(t)}else draw(f)});
+// If the phone cannot keep up, fewer pixels are drawn.
+const steady=g=>{
+  let n=0,t=performance.now(),slow=0;
+  const f=()=>{
+    n++;const d=performance.now()-t;
+    if(d>4000){
+      const fps=n/d*1000;n=0;t=performance.now();
+      slow=document.hidden||d>6000?0:fps<42?slow+1:0;
+      if(slow>1&&g.Module.devicePixelRatio>1.5){g.Module.devicePixelRatio-=.5;slow=0;}
+    }
+    requestAnimationFrame(f);
+  };
+  requestAnimationFrame(f);
+};
+// The painting lies exactly where the game shows it, so that the change from page to game goes unnoticed.
+const place=()=>{
+  const shape=1.59,a=W/H,share=Math.min(1,Math.max(.893,shape/a)),cut=Math.min(1,a/shape),wide=Math.min(1,shape/share/a),w=W*wide,x=(W-w)/2;
+  const full=w/cut,tall=H/share;
+  [...$("art").querySelectorAll("i")].forEach((e,n)=>{
+    e.style.cssText=`top:0;height:${H}px;width:${w}px;left:${x+(n?n===1?-w:w:0)}px;background-size:${full}px ${tall}px;background-position:${-(full-w)/2}px ${-(tall-H)*.187}px;`+(n?"transform:scaleX(-1)":"");
+  });
+};
+const fit=()=>{lay();place()};
+fit();addEventListener("resize",fit);new ResizeObserver(fit).observe($("safe"));
+// Embers on the left, frost on the right
+for(let n=0;n<44;n++){
+  const e=document.createElement("b"),red=n%2,r=Math.random,s=2+r()*4,c=red?["#ffb347","#ff7a1f","#ff4a12"][n%3]:["#bfe9ff","#5fb8ff","#3a78ff"][n%3];
+  e.style.cssText=`left:${red?r()*46:54+r()*46}%;top:${45+r()*55}%;width:${s}px;height:${s}px;background:${c};box-shadow:0 0 ${s*2}px ${c};--x:${(r()-.4)*70}px;--y:${-90-r()*170}px;animation-duration:${2.6+r()*3.4}s;animation-delay:${-r()*6}s`;
+  $("art").appendChild(e);
+}
+let far=0;const show=v=>{far=Math.max(far,v);$("fill").style.width=100*far+"%"};
+const tips=["Selbst kämpfen bringt mehr Beute als dein Trupp.","Die ersten 30 Monolithen am Tag geben volle Beute.","Ab +7 steigt der Schaden deiner Waffe sprunghaft."];
+$("note").textContent=tips[Math.floor(Math.random()*tips.length)];
+window.forgeLoading=v=>show(.88+.12*v);
+window.forgeReady=()=>{show(1);$("load").classList.add("off");setTimeout(()=>{$("load").style.display="none"},800)};
+const fail=m=>{$("load").classList.remove("off");$("load").style.display="flex";$("note").textContent="Das Spiel konnte nicht starten: "+m};
+// Data and code come in several parts. They are joined while they load.
+const PARTS={data:[3,78571559,"application/octet-stream"],wasm:[1,32440660,"application/wasm"]},plain=window.fetch.bind(window);
+window.fetch=(u,o)=>{
+  const m=/webout\.(data|wasm)$/.exec(String(u.url||u));if(!m)return plain(u,o);
+  const [n,size,type]=PARTS[m[1]];let i=0,r;
+  const next=async()=>{const a=await plain("Build/"+m[1]+i+++".bin");if(!a.ok)throw Error("Datei fehlt ("+a.status+")");r=a.body.getReader()};
+  return next().then(()=>new Response(new ReadableStream({async pull(c){for(;;){const x=await r.read();if(!x.done){c.enqueue(x.value);return}if(i>=n){c.close();return}await next()}}}).pipeThrough(new DecompressionStream("gzip")),{headers:{"Content-Type":type,"Content-Length":String(size)}}));
+};
+const script=document.createElement("script");script.src="Build/webout.loader.js";
+script.onerror=()=>fail("Datei fehlt");
+script.onload=()=>createUnityInstance(canvas,{
+  dataUrl:"Build/webout.data",frameworkUrl:"Build/webout.framework.js",codeUrl:"Build/webout.wasm",
+  streamingAssetsUrl:"StreamingAssets",companyName:"Eternal Forge",productName:"Eternal Forge",productVersion:"test",
+  matchWebGLToCanvasSize:true,devicePixelRatio:ratio,showBanner:(m,t)=>{if(t==="error")fail(m)}
+},p=>show(.88*p)).then(g=>{window.game=g;steady(g);setTimeout(window.forgeReady,15000)}).catch(e=>fail(e.message||e));
+document.body.appendChild(script);
+if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)$("tip").hidden=false;
+document.addEventListener("gesturestart",e=>e.preventDefault());
+}
+</script>
+</body>
+</html>
