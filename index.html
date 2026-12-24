@@ -121,7 +121,7 @@ window.forgeLoading=v=>show(.88+.12*v);
 window.forgeReady=()=>{show(1);$("load").classList.add("off");setTimeout(()=>{$("load").style.display="none"},800)};
 const fail=m=>{$("load").classList.remove("off");$("load").style.display="flex";$("note").textContent="Das Spiel konnte nicht starten: "+m};
 // Data and code come in several parts. They are joined while they load.
-const PARTS={data:[3,78638984,"application/octet-stream"],wasm:[1,32512145,"application/wasm"]},plain=window.fetch.bind(window);
+const PARTS={data:[3,78640949,"application/octet-stream"],wasm:[1,32518740,"application/wasm"]},plain=window.fetch.bind(window);
 window.fetch=(u,o)=>{
   const m=/webout\.(data|wasm)$/.exec(String(u.url||u));if(!m)return plain(u,o);
   const [n,size,type]=PARTS[m[1]];let i=0,r;
