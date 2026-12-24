@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta name="robots" content="noindex">
 <meta charset="utf-8">
+<meta name="robots" content="noindex">
 <title>Eternal Forge</title>
 <meta name="claude:search" content="Eternal Forge, ein Fantasy-Rollenspiel im Querformat für das Handy. Man spielt einen Schmiederitter, kämpft in 3D gegen Monolithen, Elites und Dungeonbosse und verbessert Ausrüstung in der Schmiede. Testversion im Browser, dunkler Fantasy-Stil.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -121,7 +121,7 @@ window.forgeLoading=v=>show(.88+.12*v);
 window.forgeReady=()=>{show(1);$("load").classList.add("off");setTimeout(()=>{$("load").style.display="none"},800)};
 const fail=m=>{$("load").classList.remove("off");$("load").style.display="flex";$("note").textContent="Das Spiel konnte nicht starten: "+m};
 // Data and code come in several parts. They are joined while they load.
-const PARTS={data:[3,78631797,"application/octet-stream"],wasm:[1,32464309,"application/wasm"]},plain=window.fetch.bind(window);
+const PARTS={data:[3,78634616,"application/octet-stream"],wasm:[1,32495505,"application/wasm"]},plain=window.fetch.bind(window);
 window.fetch=(u,o)=>{
   const m=/webout\.(data|wasm)$/.exec(String(u.url||u));if(!m)return plain(u,o);
   const [n,size,type]=PARTS[m[1]];let i=0,r;
