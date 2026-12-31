@@ -16,6 +16,7 @@
 html,body{margin:0;height:100%;background:#0d0912;color:#f3dfb4;font:600 16px/1.4 -apple-system,"Segoe UI",sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* The stage always lies sideways. If the phone shows the page upright, the stage is turned and not the player asked. */
 #stage{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;container-type:size;transform-origin:0 0}
+html{min-height:calc(100% + env(safe-area-inset-top))}
 #game{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
 #safe{position:fixed;inset:0;box-sizing:border-box;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 input{-webkit-user-select:text;user-select:text;touch-action:auto}
@@ -46,7 +47,9 @@ const $=i=>document.getElementById(i),canvas=$("game"),ratio=Math.min(window.dev
 // Sideways from the first picture on, however the phone is held and even with its rotation locked.
 let turned=false,W=1,H=1;
 const lay=()=>{
-  const b=$("safe").getBoundingClientRect(),w=b.width,h=b.height;
+  const b=$("safe").getBoundingClientRect(),w=b.width;let h=b.height;
+  // Opened from the home screen, iOS reports the page shorter by the height of the clock, although it draws down to the edge.
+  if(navigator.standalone&&h>w){const gap=Math.max(screen.width,screen.height)-h;if(gap>0&&gap<=80)h+=gap}
   turned=navigator.maxTouchPoints>0&&h>w&&w<700;W=turned?h:w;H=turned?w:h;
   $("stage").style.cssText=turned?`width:${W}px;height:${H}px;transform:translateX(${H}px) rotate(90deg)`:"";
 };
@@ -121,11 +124,11 @@ window.forgeLoading=v=>show(.88+.12*v);
 window.forgeReady=()=>{show(1);$("load").classList.add("off");setTimeout(()=>{$("load").style.display="none"},800)};
 const fail=m=>{$("load").classList.remove("off");$("load").style.display="flex";$("note").textContent="The game could not start: "+m};
 // Data and code come in several parts. They are joined while they load.
-const PARTS={data:[4,89634988,"application/octet-stream"],wasm:[1,33491349,"application/wasm"]},plain=window.fetch.bind(window);
+const PARTS={data:[4,89635032,"application/octet-stream"],wasm:[1,33492374,"application/wasm"]},plain=window.fetch.bind(window);
 window.fetch=(u,o)=>{
   const m=/webout\.(data|wasm)$/.exec(String(u.url||u));if(!m)return plain(u,o);
   const [n,size,type]=PARTS[m[1]];let i=0,r;
-  const next=async()=>{const a=await plain("Build/"+m[1]+i+++".bin");if(!a.ok)throw Error("File missing ("+a.status+")");r=a.body.getReader()};
+  const next=async()=>{const a=await plain("Build/"+m[1]+i+++".bin");if(!a.ok)throw Error("Datei fehlt ("+a.status+")");r=a.body.getReader()};
   return next().then(()=>new Response(new ReadableStream({async pull(c){for(;;){const x=await r.read();if(!x.done){c.enqueue(x.value);return}if(i>=n){c.close();return}await next()}}}).pipeThrough(new DecompressionStream("gzip")),{headers:{"Content-Type":type,"Content-Length":String(size)}}));
 };
 const script=document.createElement("script");script.src="Build/webout.loader.js";
