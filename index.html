@@ -38,7 +38,7 @@ input{-webkit-user-select:text;user-select:text;touch-action:auto}
 <body>
 <div id="safe"></div><div id="stage">
 <canvas id="game" tabindex="-1"></canvas>
-<div id="load"><h1>Eternal Forge</h1><div id="art"><i></i><i></i><i></i><div id="glow"></div></div><div id="info"><div id="bar"><div id="fill"></div></div><div id="note">Lädt …</div><div id="tip" hidden>Für Vollbild: Teilen-Symbol antippen, dann „Zum Home-Bildschirm“</div></div></div>
+<div id="load"><h1>Eternal Forge</h1><div id="art"><i></i><i></i><i></i><div id="glow"></div></div><div id="info"><div id="bar"><div id="fill"></div></div><div id="note">Loading …</div><div id="tip" hidden>For full screen: tap the Share icon, then “Add to Home Screen”</div></div></div>
 </div>
 <script>
 {
@@ -115,21 +115,21 @@ for(let n=0;n<44;n++){
   $("art").appendChild(e);
 }
 let far=0;const show=v=>{far=Math.max(far,v);$("fill").style.width=100*far+"%"};
-const tips=["Selbst kämpfen bringt mehr Beute als dein Trupp.","Die ersten 30 Monolithen am Tag geben volle Beute.","Ab +7 steigt der Schaden deiner Waffe sprunghaft."];
+const tips=["Fighting yourself brings more loot than waiting.","The first 30 monoliths a day give full loot.","From +7 on your weapon damage takes off."];
 $("note").textContent=tips[Math.floor(Math.random()*tips.length)];
 window.forgeLoading=v=>show(.88+.12*v);
 window.forgeReady=()=>{show(1);$("load").classList.add("off");setTimeout(()=>{$("load").style.display="none"},800)};
-const fail=m=>{$("load").classList.remove("off");$("load").style.display="flex";$("note").textContent="Das Spiel konnte nicht starten: "+m};
+const fail=m=>{$("load").classList.remove("off");$("load").style.display="flex";$("note").textContent="The game could not start: "+m};
 // Data and code come in several parts. They are joined while they load.
-const PARTS={data:[3,78886412,"application/octet-stream"],wasm:[1,33188796,"application/wasm"]},plain=window.fetch.bind(window);
+const PARTS={data:[4,89634988,"application/octet-stream"],wasm:[1,33491349,"application/wasm"]},plain=window.fetch.bind(window);
 window.fetch=(u,o)=>{
   const m=/webout\.(data|wasm)$/.exec(String(u.url||u));if(!m)return plain(u,o);
   const [n,size,type]=PARTS[m[1]];let i=0,r;
-  const next=async()=>{const a=await plain("Build/"+m[1]+i+++".bin");if(!a.ok)throw Error("Datei fehlt ("+a.status+")");r=a.body.getReader()};
+  const next=async()=>{const a=await plain("Build/"+m[1]+i+++".bin");if(!a.ok)throw Error("File missing ("+a.status+")");r=a.body.getReader()};
   return next().then(()=>new Response(new ReadableStream({async pull(c){for(;;){const x=await r.read();if(!x.done){c.enqueue(x.value);return}if(i>=n){c.close();return}await next()}}}).pipeThrough(new DecompressionStream("gzip")),{headers:{"Content-Type":type,"Content-Length":String(size)}}));
 };
 const script=document.createElement("script");script.src="Build/webout.loader.js";
-script.onerror=()=>fail("Datei fehlt");
+script.onerror=()=>fail("File missing");
 script.onload=()=>createUnityInstance(canvas,{
   dataUrl:"Build/webout.data",frameworkUrl:"Build/webout.framework.js",codeUrl:"Build/webout.wasm",
   streamingAssetsUrl:"StreamingAssets",companyName:"Eternal Forge",productName:"Eternal Forge",productVersion:"test",
