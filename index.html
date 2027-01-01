@@ -34,6 +34,10 @@ input{-webkit-user-select:text;user-select:text;touch-action:auto}
 #load h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 #bar{position:relative;width:min(340px,60cqw);height:16px;border:2px solid #b0813f;outline:2px solid #1a0f14;border-radius:4px;background:#120b14e6;box-shadow:0 0 22px #ff6a1a55}
 #fill{height:100%;width:0;border-radius:2px;background:linear-gradient(#ffd77a,#f07a24 55%,#b8400f);box-shadow:0 0 14px #ff8a2b;transition:width .25s}
+/* The line for typing that Unity puts above the keyboard: white by itself, here in the colours of the game. */
+body>div:has(>input){background:#17121f!important;border:0!important;border-top:2px solid #c0924e!important;padding:6px max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left))!important;box-sizing:border-box!important;z-index:50}
+body>div>input{background:#0e0a14!important;color:#f6e7c6!important;border:1px solid #6d5432!important;border-radius:8px!important;padding:8px 12px!important;font:700 18px "Alegreya Sans",system-ui,sans-serif!important;outline:0!important;box-sizing:border-box!important;-webkit-appearance:none;caret-color:#f0b95a}
+body>div>button{background:#8f3714!important;color:#f6e7c6!important;border:1px solid #c0924e!important;border-radius:8px!important;padding:8px 12px!important;font:700 17px "Alegreya Sans",system-ui,sans-serif!important;-webkit-appearance:none}
 </style>
 </head>
 <body>
@@ -86,7 +90,9 @@ window.forgeInsets=()=>{
 };
 // New iPhones offer 120 pictures a second. Sixty are smooth and need half the power.
 const draw=window.requestAnimationFrame.bind(window);let shown=0;
-window.requestAnimationFrame=cb=>draw(function f(t){if(t===shown||t-shown>=12.5){shown=t;cb(t)}else draw(f)});
+// The game itself says how many pictures it needs right now: 60, 30 or 20 a second. Between them the phone rests.
+window.forgePace=60;
+window.requestAnimationFrame=cb=>draw(function f(t){if(t===shown||t-shown>=1000/window.forgePace-4.2){shown=t;cb(t)}else draw(f)});
 // If the phone cannot keep up, fewer pixels are drawn.
 const steady=g=>{
   let n=0,t=performance.now(),slow=0;
@@ -94,7 +100,7 @@ const steady=g=>{
     n++;const d=performance.now()-t;
     if(d>4000){
       const fps=n/d*1000;n=0;t=performance.now();
-      slow=document.hidden||d>6000?0:fps<42?slow+1:0;
+      slow=document.hidden||d>6000?0:fps<(window.forgePace||60)*.7?slow+1:0;
       if(slow>1&&g.Module.devicePixelRatio>1.5){g.Module.devicePixelRatio-=.5;slow=0;}
     }
     requestAnimationFrame(f);
@@ -124,7 +130,7 @@ window.forgeLoading=v=>show(.88+.12*v);
 window.forgeReady=()=>{show(1);$("load").classList.add("off");setTimeout(()=>{$("load").style.display="none"},800)};
 const fail=m=>{$("load").classList.remove("off");$("load").style.display="flex";$("note").textContent="The game could not start: "+m};
 // Data and code come in several parts. They are joined while they load.
-const PARTS={data:[4,89736765,"application/octet-stream"],wasm:[1,33585048,"application/wasm"]},plain=window.fetch.bind(window);
+const PARTS={data:[4,91493587,"application/octet-stream"],wasm:[1,33641675,"application/wasm"]},plain=window.fetch.bind(window);
 window.fetch=(u,o)=>{
   const m=/webout\.(data|wasm)$/.exec(String(u.url||u));if(!m)return plain(u,o);
   const [n,size,type]=PARTS[m[1]];let i=0,r;
