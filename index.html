@@ -26,6 +26,7 @@ input{-webkit-user-select:text;user-select:text;touch-action:auto}
 #art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#05030af2,#05030a55 9%,transparent 24%,transparent 76%,#05030a55 91%,#05030af2)}
 #art b{position:absolute;border-radius:50%;opacity:0;animation:rise linear infinite}
 @keyframes rise{0%{opacity:0;transform:none}15%{opacity:.95}70%{opacity:.7}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.4)}}
+#heat{position:absolute;inset:0}
 #glow{position:absolute;left:50%;top:18%;width:34cqw;height:34cqw;margin:-17cqw;border-radius:50%;background:radial-gradient(circle,#ff8a2b66,#ff5a1022 45%,transparent 68%);animation:breath 2.2s ease-in-out infinite alternate}
 @keyframes breath{from{opacity:.35;transform:scale(.92)}to{opacity:1;transform:scale(1.08)}}
 #info{position:absolute;left:0;right:0;bottom:7%;display:flex;flex-direction:column;align-items:center;gap:8px;text-shadow:0 1px 3px #000,0 0 10px #000}
@@ -42,7 +43,7 @@ body>div>button{background:#8f3714!important;color:#f6e7c6!important;border:1px 
 <body>
 <div id="safe"></div><div id="stage">
 <canvas id="game" tabindex="-1"></canvas>
-<div id="load"><h1>Eternal Forge</h1><div id="art"><i></i><i></i><i></i><div id="glow"></div></div><div id="info"><div id="bar"><div id="fill"></div></div><div id="note"></div></div></div>
+<div id="load"><h1>Eternal Forge</h1><div id="art"><i></i><i></i><i></i><div id="heat"><div id="glow"></div></div></div><div id="info"><div id="bar"><div id="fill"></div></div><div id="note"></div></div></div>
 </div>
 <script>
 {
@@ -108,14 +109,17 @@ const steady=g=>{
 };
 // The painting lies exactly where the game shows it, so that the change from page to game goes unnoticed.
 const place=()=>{
-  const shape=1.59,a=W/H,share=Math.min(1,Math.max(.893,shape/a)),cut=Math.min(1,a/shape),wide=Math.min(1,shape/share/a),w=W*wide,x=(W-w)/2;
+  const shape=1.59,a=W/H,share=Math.min(1,Math.max(.893,shape/a)),cut=Math.min(1,a/shape),wide=Math.min(1,shape/share/a),w=W*wide;
+  // The game keeps more room beside the island than at the other end, so its middle lies a little further over.
+  const [l,,r]=window.forgeInsets().map(v=>v*canvas.clientWidth/Math.max(1,canvas.width)),gap=(W-w)/2,lean=Math.max(-gap,Math.min(gap,(l-r)/2)),x=gap+lean;
+  $("info").style.transform=$("heat").style.transform=`translateX(${lean}px)`;
   const full=w/cut,tall=H/share;
   [...$("art").querySelectorAll("i")].forEach((e,n)=>{
     e.style.cssText=`top:0;height:${H}px;width:${w}px;left:${x+(n?n===1?-w:w:0)}px;background-size:${full}px ${tall}px;background-position:${-(full-w)/2}px ${-(tall-H)*.187}px;`+(n?"transform:scaleX(-1)":"");
   });
 };
 const fit=()=>{lay();place()};
-fit();addEventListener("resize",fit);new ResizeObserver(fit).observe($("safe"));
+fit();addEventListener("resize",fit);addEventListener("orientationchange",fit);new ResizeObserver(fit).observe($("safe"));
 // Embers on the left, frost on the right
 for(let n=0;n<44;n++){
   const e=document.createElement("b"),red=n%2,r=Math.random,s=2+r()*4,c=red?["#ffb347","#ff7a1f","#ff4a12"][n%3]:["#bfe9ff","#5fb8ff","#3a78ff"][n%3];
@@ -127,7 +131,7 @@ window.forgeLoading=v=>show(.88+.12*v);
 window.forgeReady=()=>{show(1);$("load").classList.add("off");setTimeout(()=>{$("load").style.display="none"},800)};
 const fail=m=>{$("load").classList.remove("off");$("load").style.display="flex";$("note").textContent="The game could not start: "+m};
 // Data and code come in several parts. They are joined while they load.
-const PARTS={data:[4,93201677,"application/octet-stream"],wasm:[1,33863139,"application/wasm"]},plain=window.fetch.bind(window);
+const PARTS={data:[4,93201804,"application/octet-stream"],wasm:[1,33863398,"application/wasm"]},plain=window.fetch.bind(window);
 window.fetch=(u,o)=>{
   const m=/webout\.(data|wasm)$/.exec(String(u.url||u));if(!m)return plain(u,o);
   const [n,size,type]=PARTS[m[1]];let i=0,r;
