@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <title>Eternal Forge</title>
 <meta name="claude:search" content="Eternal Forge, ein Fantasy-Rollenspiel im Querformat für das Handy. Man spielt einen Schmiederitter, kämpft in 3D gegen Monolithen, Elites und Dungeonbosse und verbessert Ausrüstung in der Schmiede. Testversion im Browser, dunkler Fantasy-Stil.">
-<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
@@ -137,13 +138,13 @@ const fail=m=>{
   $("load").classList.remove("off");$("load").style.display="block";$("note").textContent=ready?"The game tripped over something. Tap to get up again.":"Loading was interrupted. Tap to try again.";$("load").onclick=again;
 };
 // Data and code come in several parts. They are joined while they load.
-const PARTS={data:[4,93201804,"application/octet-stream"],wasm:[1,33863398,"application/wasm"]},plain=window.fetch.bind(window);
+const PARTS={data:[4,93298880,"application/octet-stream"],wasm:[1,33961523,"application/wasm"]},plain=window.fetch.bind(window);
 window.fetch=(u,o)=>{
   const m=/webout\.(data|wasm)$/.exec(String(u.url||u));if(!m)return plain(u,o);
   const [n,size,type]=PARTS[m[1]];let i=-1,r,got=0,tries=0;
   // A part that breaks off is asked for again, and what has already arrived is skipped.
   const open=async()=>{
-    for(;;)try{const a=await plain("vb616f826/"+m[1]+i+".bin",tries?{cache:"reload"}:{});if(!a.ok)throw Error("File missing ("+a.status+")");r=a.body.getReader();return got}
+    for(;;)try{const a=await plain("ve26d3468/"+m[1]+i+".bin",tries?{cache:"reload"}:{});if(!a.ok)throw Error("File missing ("+a.status+")");r=a.body.getReader();return got}
     catch(e){if(++tries>4)throw e;await new Promise(f=>setTimeout(f,700*tries))}
   };
   const next=()=>{i++;got=tries=0;return open()};let skip=0;
@@ -155,10 +156,10 @@ window.fetch=(u,o)=>{
   }};
   return next().then(()=>new Response(new ReadableStream({pull}).pipeThrough(new DecompressionStream("gzip")),{headers:{"Content-Type":type,"Content-Length":String(size)}}));
 };
-const script=document.createElement("script");script.src="vb616f826/webout.loader.js";
+const script=document.createElement("script");script.src="ve26d3468/webout.loader.js";
 script.onerror=()=>fail("File missing");
 script.onload=()=>createUnityInstance(canvas,{
-  dataUrl:"vb616f826/webout.data",frameworkUrl:"vb616f826/webout.framework.js",codeUrl:"vb616f826/webout.wasm",
+  dataUrl:"ve26d3468/webout.data",frameworkUrl:"ve26d3468/webout.framework.js",codeUrl:"ve26d3468/webout.wasm",
   streamingAssetsUrl:"StreamingAssets",companyName:"Eternal Forge",productName:"Eternal Forge",productVersion:"test",
   matchWebGLToCanvasSize:true,devicePixelRatio:ratio,showBanner:(m,t)=>{if(t==="error")fail(m)}
 },p=>show(.88*p)).then(g=>{window.game=g;steady(g);setTimeout(window.forgeReady,15000)}).catch(e=>fail(e.message||e));
