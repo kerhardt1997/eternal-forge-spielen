@@ -42,7 +42,7 @@ body>div>button{background:#8f3714!important;color:#f6e7c6!important;border:1px 
 <body>
 <div id="safe"></div><div id="stage">
 <canvas id="game" tabindex="-1"></canvas>
-<div id="load"><h1>Eternal Forge</h1><div id="art"><i></i><i></i><i></i><div id="glow"></div></div><div id="info"><div id="bar"><div id="fill"></div></div><div id="note">Loading …</div><div id="tip" hidden>For full screen: tap the Share icon, then “Add to Home Screen”</div></div></div>
+<div id="load"><h1>Eternal Forge</h1><div id="art"><i></i><i></i><i></i><div id="glow"></div></div><div id="info"><div id="bar"><div id="fill"></div></div><div id="note"></div></div></div>
 </div>
 <script>
 {
@@ -123,13 +123,11 @@ for(let n=0;n<44;n++){
   $("art").appendChild(e);
 }
 let far=0;const show=v=>{far=Math.max(far,v);$("fill").style.width=100*far+"%"};
-const tips=["Fighting yourself brings more loot than waiting.","The first 30 monoliths a day give full loot.","From +7 on your weapon damage takes off."];
-$("note").textContent=tips[Math.floor(Math.random()*tips.length)];
 window.forgeLoading=v=>show(.88+.12*v);
 window.forgeReady=()=>{show(1);$("load").classList.add("off");setTimeout(()=>{$("load").style.display="none"},800)};
 const fail=m=>{$("load").classList.remove("off");$("load").style.display="flex";$("note").textContent="The game could not start: "+m};
 // Data and code come in several parts. They are joined while they load.
-const PARTS={data:[4,92565226,"application/octet-stream"],wasm:[1,33836769,"application/wasm"]},plain=window.fetch.bind(window);
+const PARTS={data:[4,93201677,"application/octet-stream"],wasm:[1,33863139,"application/wasm"]},plain=window.fetch.bind(window);
 window.fetch=(u,o)=>{
   const m=/webout\.(data|wasm)$/.exec(String(u.url||u));if(!m)return plain(u,o);
   const [n,size,type]=PARTS[m[1]];let i=0,r;
@@ -144,7 +142,6 @@ script.onload=()=>createUnityInstance(canvas,{
   matchWebGLToCanvasSize:true,devicePixelRatio:ratio,showBanner:(m,t)=>{if(t==="error")fail(m)}
 },p=>show(.88*p)).then(g=>{window.game=g;steady(g);setTimeout(window.forgeReady,15000)}).catch(e=>fail(e.message||e));
 document.body.appendChild(script);
-if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)$("tip").hidden=false;
 document.addEventListener("gesturestart",e=>e.preventDefault());
 }
 </script>
